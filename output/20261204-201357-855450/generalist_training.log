@@ -1,0 +1,7 @@
+--- 🚀 Eval default model ---
+--- 🚀 Starting Fine-tuning ---
+Using LambdaLR warmup+cosine schedule: total_steps=3, warmup_steps=0
+⚠️  No improvement for 1 epochs. Best log_loss: -0.2139
+⚠️  No improvement for 2 epochs. Best log_loss: -0.2139
+🛑 Early stopping triggered. Best log_loss: -0.2139
+--- ✅ Fine-tuning Finished ---

@@ -59,17 +59,26 @@ The comparison tests whether recent graph history helps on later traffic from th
 
 ## Run on HPC
 
-From the repository root, use a Python 3.11 or newer environment with CUDA-enabled PyTorch.
+From the repository root on the HPC login node, set `training_fraction` and `model` in `config.json`. Leave `trained_run` at `null` to train. Slurm reads the settings when the job starts.
 
 ```bash
-python -m pip install -r requirements.txt
-mkdir -p data output
+bash run_hpc.sh
 ```
 
-Put the Parquet dataset and TabPFN v2 checkpoint in `data/` or set their paths in `config.json`. Leave `trained_run` at `null` to train. Slurm reads the JSON at job start. [Download the v2 checkpoint](https://huggingface.co/Prior-Labs/TabPFN-v2-clf/blob/main/tabpfn-v2-classifier-v2_default.ckpt)
+The script reuses `.venv-hpc`, creates it with Python from Spack when needed, and downloads any missing default inputs into `data/`. It submits the job under `ai4200-001-2026f` and prints its Slurm job ID. Set `dataset` and `checkpoint` in `config.json` to use files at other paths.
+
+### Check a job
+
+Use `squeue` to see whether your jobs are pending (`PD`) or running (`R`). Replace `12345` with the job ID printed at submission.
 
 ```bash
-sbatch run_hpc.sh
+squeue -u "$USER"
+tail -F output/netflow-12345.log
+sacct -j 12345 --format=JobID,State,Elapsed,Timelimit,ExitCode
 ```
+
+The log is created when the job starts. It shows GNN epoch results and TabPFN progress every 1,000 optimizer steps. Press Ctrl+C to stop following the log. Use `sacct` to check the job's final state and runtime after it leaves the queue.
+
+### Evaluate a saved run
 
 After choosing a completed run with both models, set `trained_run` to its directory under `output/` and submit the same job. It uses that run's saved settings and checkpoints and writes `test_metrics.json` once. The two files `specialist.pt` and `generalist.pt` contain the GNN weights and TabPFN adapters, respectively.

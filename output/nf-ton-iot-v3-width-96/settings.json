@@ -1,0 +1,108 @@
+{
+  "config": {
+    "dataset": "C:\\Users\\david\\Downloads\\NF-ToN-IoT-v3.parquet",
+    "checkpoint": "data/tabpfn-v2-classifier-v2_default.ckpt",
+    "model": "specialist",
+    "device": "cpu",
+    "seed": 0,
+    "output_dir": "runs/nf-ton-iot-v3-width-96",
+    "preprocessing": {
+      "log_numeric": true,
+      "standardize": true
+    },
+    "specialist": {
+      "width": 96,
+      "residual_blocks": 2,
+      "neighbors_per_direction": 16,
+      "history_ms": 60000,
+      "history_half_life_ms": 10000,
+      "history_dropout": 0.1,
+      "dropout": 0.15,
+      "batch_size": 256,
+      "epochs": 4,
+      "patience": 4,
+      "learning_rate": 0.001,
+      "weight_decay": 0.01,
+      "warmup_epochs": 1
+    },
+    "generalist": {
+      "episode_rows": 2048,
+      "context_rows": 1024,
+      "prediction_batch_size": 512,
+      "estimators": 1,
+      "epochs": 10,
+      "patience": 3,
+      "learning_rate": 1e-05,
+      "weight_decay": 0.01
+    },
+    "split": {
+      "mode": "chronological",
+      "validation_start": "2019-04-26",
+      "test_start": "2019-04-28",
+      "seconds_per_hour": 120,
+      "evaluation_hour_stride": 6
+    }
+  },
+  "dataset_file": "NF-ToN-IoT-v3.parquet",
+  "dataset_bytes": 450120816,
+  "pretrained_checkpoint_sha256": null,
+  "features": [
+    "FLOW_DURATION_MILLISECONDS",
+    "IN_BYTES",
+    "OUT_BYTES",
+    "IN_PKTS",
+    "OUT_PKTS",
+    "MIN_TTL",
+    "MAX_TTL",
+    "LONGEST_FLOW_PKT",
+    "SHORTEST_FLOW_PKT",
+    "RETRANSMITTED_IN_PKTS",
+    "RETRANSMITTED_OUT_PKTS",
+    "SRC_TO_DST_IAT_AVG",
+    "DST_TO_SRC_IAT_AVG",
+    "SRC_TO_DST_IAT_STDDEV",
+    "DST_TO_SRC_IAT_STDDEV",
+    "PROTOCOL_1",
+    "PROTOCOL_17",
+    "PROTOCOL_2",
+    "PROTOCOL_6"
+  ],
+  "device": "cpu",
+  "compute_device": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+  "torch_threads": 3,
+  "preparation_seconds": 31.662,
+  "primary_metric": "macro_f1",
+  "attack_threshold": 0.5,
+  "python": "3.14.3",
+  "torch": "2.14.0+cpu",
+  "numpy": "2.4.4",
+  "pandas": "3.0.2",
+  "scikit_learn": "1.8.0",
+  "validation_start_ms": 1556236800000,
+  "test_start_ms": 1556409600000,
+  "duplicate_rows_removed": {
+    "train": 213,
+    "validation": 31
+  },
+  "splits": {
+    "train": {
+      "rows": 371749,
+      "benign": 247583,
+      "attack": 124166,
+      "first_start_ms": 1556031600004,
+      "last_end_ms": 1556233319919,
+      "sha256": "309300674334b9ccc200d3dde799bfbe2983cbb676e48062a59585dadc065743"
+    },
+    "validation": {
+      "rows": 69548,
+      "benign": 21498,
+      "attack": 48050,
+      "first_start_ms": 1556236800016,
+      "last_end_ms": 1556366519915,
+      "sha256": "1102fd8c3403be0ef1f60e1085c8efcf45bed67e790d3c10bad8c3df2afbcc91"
+    }
+  },
+  "shared_bidirectional_five_tuples": {
+    "train_validation": 12506
+  }
+}

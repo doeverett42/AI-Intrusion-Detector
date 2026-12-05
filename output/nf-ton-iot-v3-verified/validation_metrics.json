@@ -1,0 +1,64 @@
+{
+  "specialist": {
+    "macro_f1": 0.4896907216494845,
+    "average_precision": 0.05863439890899845,
+    "balanced_accuracy": 0.5,
+    "attack_recall": 0.0,
+    "false_positive_rate": 0.0,
+    "loss": 0.5523202561859453,
+    "confusion_matrix": [
+      [
+        95,
+        0
+      ],
+      [
+        4,
+        0
+      ]
+    ],
+    "training_seconds": 11.48,
+    "best_epoch": 6,
+    "epochs_run": 6,
+    "trainable_parameters": 5762,
+    "training_rows_with_history": 406,
+    "validation_rows_with_history": 97,
+    "history_ms": 60000,
+    "neighbors_per_direction": 8,
+    "hidden_width": 32,
+    "batch_size": 64,
+    "weight_decay": 0.01,
+    "dropout": 0.1
+  },
+  "generalist": {
+    "macro_f1": 0.48704663212435234,
+    "average_precision": 0.16666666666666666,
+    "balanced_accuracy": 0.49473684210526314,
+    "attack_recall": 0.0,
+    "false_positive_rate": 0.010526315789473684,
+    "loss": 0.22145401994083602,
+    "confusion_matrix": [
+      [
+        94,
+        1
+      ],
+      [
+        4,
+        0
+      ]
+    ],
+    "pretrained_checkpoint": "tabpfn-v2-classifier-v2_default.ckpt",
+    "checkpoint_sha256": "cf8c519c01eaf1613ee91239006d57b1c806ff5f23ac1aeb1315ba1015210e49",
+    "adaptation": "full fine-tuning",
+    "changed_parameter_values": 7243828,
+    "changed_parameter_tensors": 129,
+    "parameter_tensors": 129,
+    "activation_checkpointing": false,
+    "trainable_parameters": 7244554,
+    "frozen_parameters": 0,
+    "configured_epochs": 3,
+    "learning_rate": 1e-05,
+    "weight_decay": 0.01,
+    "training_seconds": 43.228,
+    "tabpfn_version": "8.1.0"
+  }
+}

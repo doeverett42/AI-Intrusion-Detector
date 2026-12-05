@@ -1,0 +1,4 @@
+--- 🚀 Eval default model ---
+--- 🚀 Starting Fine-tuning ---
+Using LambdaLR warmup+cosine schedule: total_steps=39, warmup_steps=3
+--- ✅ Fine-tuning Finished ---
