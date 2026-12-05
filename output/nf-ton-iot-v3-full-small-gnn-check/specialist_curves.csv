@@ -1,2 +1,0 @@
-epoch,train_loss,validation_loss,validation_macro_f1,learning_rate
-1,0.05859304072606786,0.3679063842325663,0.8089000933379896,0.001
