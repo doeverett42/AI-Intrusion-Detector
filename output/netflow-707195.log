@@ -1,0 +1,29 @@
+16,554,209 of 16,554,209 training flows and 8,578,404 validation flows on cuda
+Run directory: /work/classes/ai4200-001-2026f/doeverett42/AI-Intrusion-Detector/output/20261205-092226-960967
+
+Training specialist
+GNN epoch 1: train loss 0.1258, validation loss 0.3568
+GNN epoch 2: train loss 0.1109, validation loss 0.4496
+GNN epoch 3: train loss 0.1058, validation loss 0.5035
+specialist full validation macro F1: 0.8170
+
+Training generalist
+TabPFN optimizer step 1,000/16,168
+TabPFN optimizer step 2,000/16,168
+TabPFN optimizer step 3,000/16,168
+TabPFN optimizer step 4,000/16,168
+TabPFN optimizer step 5,000/16,168
+TabPFN optimizer step 6,000/16,168
+TabPFN optimizer step 7,000/16,168
+TabPFN optimizer step 8,000/16,168
+TabPFN epoch 1: train loss 0.2648, validation loss 0.9596
+TabPFN optimizer step 9,000/16,168
+TabPFN optimizer step 10,000/16,168
+TabPFN optimizer step 11,000/16,168
+TabPFN optimizer step 12,000/16,168
+TabPFN optimizer step 13,000/16,168
+TabPFN optimizer step 14,000/16,168
+TabPFN optimizer step 15,000/16,168
+TabPFN optimizer step 16,000/16,168
+TabPFN epoch 2: train loss 0.2603, validation loss 1.7994
+generalist full validation macro F1: 0.6789

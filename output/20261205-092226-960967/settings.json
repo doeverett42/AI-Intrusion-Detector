@@ -1,0 +1,105 @@
+{
+  "run_format": 2,
+  "config": {
+    "dataset": "data/NF-ToN-IoT-v3.parquet",
+    "checkpoint": "data/tabpfn-v2-classifier-v2_default.ckpt",
+    "model": "both",
+    "device": "cuda",
+    "seed": 0,
+    "training_fraction": 1.0,
+    "validation_monitor_rows": 100000,
+    "output_dir": null,
+    "split": {
+      "validation_start": "2019-04-26",
+      "test_start": "2019-04-28"
+    },
+    "preprocessing": {
+      "log_numeric": true,
+      "standardize": true
+    },
+    "specialist": {
+      "width": 64,
+      "residual_blocks": 1,
+      "neighbors_per_direction": 16,
+      "history_ms": 60000,
+      "history_half_life_ms": 10000,
+      "history_dropout": 0.1,
+      "dropout": 0.15,
+      "batch_size": 2048,
+      "epochs": 6,
+      "patience": 2,
+      "learning_rate": 0.001,
+      "weight_decay": 0.01,
+      "warmup_epochs": 1
+    },
+    "generalist": {
+      "training_context_rows": 256,
+      "inference_context_rows": 1024,
+      "batch_size": 2048,
+      "prediction_batch_size": 4096,
+      "epochs": 2,
+      "patience": 1,
+      "learning_rate": 0.0003,
+      "weight_decay": 0.01,
+      "lora_rank": 8,
+      "lora_alpha": 16,
+      "lora_layers": 4
+    }
+  },
+  "dataset_sha256": "074edcc2cf1e75b7dc7098acd628525d4c0a23e9d60ed43ff379edddf31c8a21",
+  "pretrained_checkpoint_sha256": "cf8c519c01eaf1613ee91239006d57b1c806ff5f23ac1aeb1315ba1015210e49",
+  "features": [
+    "FLOW_DURATION_MILLISECONDS",
+    "IN_BYTES",
+    "OUT_BYTES",
+    "IN_PKTS",
+    "OUT_PKTS",
+    "MIN_TTL",
+    "MAX_TTL",
+    "LONGEST_FLOW_PKT",
+    "SHORTEST_FLOW_PKT",
+    "RETRANSMITTED_IN_PKTS",
+    "RETRANSMITTED_OUT_PKTS",
+    "SRC_TO_DST_IAT_AVG",
+    "DST_TO_SRC_IAT_AVG",
+    "SRC_TO_DST_IAT_STDDEV",
+    "DST_TO_SRC_IAT_STDDEV",
+    "PROTOCOL_1",
+    "PROTOCOL_2",
+    "PROTOCOL_6",
+    "PROTOCOL_17"
+  ],
+  "device": "cuda",
+  "compute_device": "NVIDIA A100-PCIE-40GB",
+  "torch_threads": 8,
+  "preparation_seconds": 27.171,
+  "primary_metric": "macro_f1",
+  "attack_threshold": 0.5,
+  "validation_monitor_rows": 100000,
+  "python": "3.11.15",
+  "torch": "2.15.0+cu132",
+  "numpy": "2.4.6",
+  "pandas": "3.1.2",
+  "scikit_learn": "1.9.1",
+  "available_training_rows": 16554209,
+  "invalid_timestamp_rows_in_scanned_groups": 0,
+  "boundary_crossing_rows": 27,
+  "splits": {
+    "train": {
+      "rows": 16554209,
+      "benign": 12122963,
+      "attack": 4431246,
+      "first_start_ms": 1556028590618,
+      "last_end_ms": 1556236799998,
+      "sha256": "82aac14c0be91662ee13a7e4f26c3eb4e7d4cca43cb50277fee744e1b3416035"
+    },
+    "validation": {
+      "rows": 8578404,
+      "benign": 2494997,
+      "attack": 6083407,
+      "first_start_ms": 1556236800016,
+      "last_end_ms": 1556368852970,
+      "sha256": "167f66768529f15fa1cf6aedf0821a36c8089771e42fb2493c13b4f5eaf469e5"
+    }
+  }
+}
