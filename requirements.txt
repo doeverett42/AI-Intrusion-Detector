@@ -1,0 +1,10 @@
+# Python packages for data prep, both models, and the training plots
+# install the CUDA-enabled PyTorch build for GPU jobs
+
+numpy>=1.26
+pandas>=2.2
+pyarrow>=18
+scikit-learn>=1.5
+matplotlib>=3.9
+torch>=2.6
+tabpfn==8.1.0

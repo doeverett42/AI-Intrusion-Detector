@@ -1,0 +1,48 @@
+{
+  "_description": "Full-dataset HPC settings. Set training_fraction to 1.0 to use every eligible training row.",
+  "dataset": "data/NF-ToN-IoT-v3.parquet",
+  "checkpoint": "data/tabpfn-v2-classifier-v2_default.ckpt",
+  "model": "both",
+  "device": "cuda",
+  "seed": 0,
+  "training_fraction": 1.0,
+  "validation_monitor_rows": 100000,
+  "output_dir": null,
+  "trained_run": null,
+  "split": {
+    "validation_start": "2019-04-26",
+    "test_start": "2019-04-28"
+  },
+  "preprocessing": {
+    "log_numeric": true,
+    "standardize": true
+  },
+  "specialist": {
+    "width": 64,
+    "residual_blocks": 1,
+    "neighbors_per_direction": 16,
+    "history_ms": 60000,
+    "history_half_life_ms": 10000,
+    "history_dropout": 0.1,
+    "dropout": 0.15,
+    "batch_size": 2048,
+    "epochs": 6,
+    "patience": 2,
+    "learning_rate": 0.001,
+    "weight_decay": 0.01,
+    "warmup_epochs": 1
+  },
+  "generalist": {
+    "training_context_rows": 256,
+    "inference_context_rows": 1024,
+    "batch_size": 2048,
+    "prediction_batch_size": 4096,
+    "epochs": 2,
+    "patience": 1,
+    "learning_rate": 0.0003,
+    "weight_decay": 0.01,
+    "lora_rank": 8,
+    "lora_alpha": 16,
+    "lora_layers": 4
+  }
+}

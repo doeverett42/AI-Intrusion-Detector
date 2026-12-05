@@ -1,0 +1,6 @@
+# ignore local data, virtual environments, and generated output
+
+__pycache__/
+.venv/
+/data/
+/output/*
