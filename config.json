@@ -17,8 +17,8 @@
     "standardize": true
   },
   "specialist": {
-    "width": 64,
-    "residual_blocks": 2,
+    "width": 40,
+    "residual_blocks": 6,
     "neighbors_per_direction": 16,
     "history_ms": 60000,
     "history_half_life_ms": 10000,

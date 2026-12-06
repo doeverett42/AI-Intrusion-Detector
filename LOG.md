@@ -21,3 +21,10 @@
 - **Expected** Smaller updates after warmup could improve validation performance on later traffic.
 - **Result** Validation macro F1 rose from 0.8170 to 0.8396 and log loss fell from 0.3538 to 0.3276. Attack recall rose from 79.56% to 82.75%, and the false-positive rate fell from 7.58% to 7.53%. The run selected epoch 2 after four epochs. I will keep this change. [Run settings](output/20261206-064931-112093/settings.json) · [Validation results](output/20261206-064931-112093/validation_metrics.json)
 
+### Change 3 - specialist - 2026-12-06
+
+- **Change** Increased `specialist.residual_blocks` from `1` to `2` at width `64` and learning rate `0.0005` in Slurm job `708398`.
+- **Why** I wanted to see whether more depth would help the GNN combine the target flow with its endpoint history.
+- **Expected** The second block could learn more interactions between the target features and the pooled history.
+- **Result** Trainable parameters rose from 39,042 to 55,746. Full validation macro F1 fell from 0.8396 to 0.8118 and log loss rose from 0.3276 to 0.3767. Attack recall fell from 82.75% to 78.57%, and the false-positive rate fell from 7.53% to 7.12%. The run selected epoch 1 after three epochs. [Run settings](output/20261206-070747-266735/settings.json) · [Validation results](output/20261206-070747-266735/validation_metrics.json)
+
