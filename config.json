@@ -1,7 +1,7 @@
 {
   "dataset": "data/NF-ToN-IoT-v3.parquet",
   "checkpoint": "data/tabpfn-v2-classifier-v2_default.ckpt",
-  "model": "specialist",
+  "model": "both",
   "device": "cuda",
   "seed": 0,
   "training_fraction": 1.0,
