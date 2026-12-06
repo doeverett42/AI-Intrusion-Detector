@@ -12,4 +12,5 @@
 - **Change** Set `specialist.history_dropout` from `0.1` to `0` and trained the GNN on the full training split in Slurm job `708383`.
 - **Why** I wanted to see whether dropping historical neighbors during training helps the model generalize to later traffic.
 - **Expected** Keeping the full history could help the GNN pick up bursts of activity around the target flow.
-- **Result** Validation macro F1 fell from 0.8170 to 0.8006 and log loss rose from 0.3538 to 0.3986. Attack recall fell from 79.56% to 76.73%, and the false-positive rate fell from 7.58% to 6.72%. The run selected epoch 1 after training for three epochs. [Run settings](output/20261206-035649-695104/settings.json) · [Validation results](output/20261206-035649-695104/validation_metrics.json)
+- **Result** Validation macro F1 fell from 0.8170 to 0.8006 and log loss rose from 0.3538 to 0.3986. Attack recall fell from 79.56% to 76.73%, and the false-positive rate fell from 7.58% to 6.72%. The run selected epoch 1 after training for three epochs. Therefore, I will revert the dropout. [Run settings](output/20261206-035649-695104/settings.json) · [Validation results](output/20261206-035649-695104/validation_metrics.json)
+
