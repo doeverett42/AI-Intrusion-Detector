@@ -28,3 +28,10 @@
 - **Expected** The second block could learn more interactions between the target features and the pooled history.
 - **Result** Trainable parameters rose from 39,042 to 55,746. Full validation macro F1 fell from 0.8396 to 0.8118 and log loss rose from 0.3276 to 0.3767. Attack recall fell from 82.75% to 78.57%, and the false-positive rate fell from 7.53% to 7.12%. The run selected epoch 1 after three epochs. [Run settings](output/20261206-070747-266735/settings.json) · [Validation results](output/20261206-070747-266735/validation_metrics.json)
 
+### Change 4 - specialist - 2026-12-06
+
+- **Change** Set `specialist.width` to `40` and `specialist.residual_blocks` to `6` at learning rate `0.0005` in Slurm job `708400`.
+- **Why** I wanted to try a deeper GNN with roughly the same number of trainable parameters as the generalist's LoRA adapters.
+- **Expected** The extra blocks could help combine the flow features and endpoint history. The narrower layers would keep the trainable parameter count near the generalist's.
+- **Result** The GNN had 48,762 trainable parameters, compared with 49,152 for LoRA. Against the one-block run, full validation macro F1 fell from 0.8396 to 0.7734 and log loss rose from 0.3276 to 0.4702. Attack recall fell from 82.75% to 72.55%, and the false-positive rate fell from 7.53% to 6.40%. The run selected epoch 2 after four epochs and took about 6 minutes to train. I will revert to the one block best model so far since both deepenings did worse. [Run settings](output/20261206-082728-452942/settings.json) · [Validation results](output/20261206-082728-452942/validation_metrics.json)
+
