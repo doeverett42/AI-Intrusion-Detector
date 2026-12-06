@@ -55,3 +55,10 @@
 - **Why** I wanted to see whether the 16-flow cap left out useful traffic at busy endpoints.
 - **Expected** More neighbors could give the model a fuller picture of recent activity at busy endpoints.
 - **Result** Compared with the 16-neighbor run at 120 seconds, full validation macro F1 rose from 0.8376 to 0.8491 and log loss fell from 0.3358 to 0.3189. Attack recall rose from 82.40% to 84.13%, and the false-positive rate rose from 7.39% to 7.61%. The run selected epoch 6, the last of six epochs. This was the highest validation macro F1 so far. I will keep the increased neighbors. [Run settings](output/20261206-101532-827530/settings.json) · [Validation results](output/20261206-101532-827530/validation_metrics.json)
+
+### Change 8 - specialist - 2026-12-06
+
+- **Change** Reduced `specialist.history_ms` from `120000` to `60000` with 32 neighbors per direction in Slurm job `708419`.
+- **Why** I wanted to see whether the larger neighbor cap works as well with one minute of history.
+- **Expected** If most useful flows were recent, the shorter window could give similar validation scores.
+- **Result** Compared with 120 seconds at 32 neighbors, full validation macro F1 fell from 0.8491 to 0.8388 and log loss rose from 0.3189 to 0.3312. Attack recall fell from 84.13% to 82.64%, and the false-positive rate fell from 7.61% to 7.51%. The run selected epoch 4 after six epochs. I will go back to 2 minutes for final compariosn. [Run settings](output/20261206-111016-700477/settings.json) · [Validation results](output/20261206-111016-700477/validation_metrics.json)
