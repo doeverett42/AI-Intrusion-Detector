@@ -35,3 +35,9 @@
 - **Expected** The extra blocks could help combine the flow features and endpoint history. The narrower layers would keep the trainable parameter count near the generalist's.
 - **Result** The GNN had 48,762 trainable parameters, compared with 49,152 for LoRA. Against the one-block run, full validation macro F1 fell from 0.8396 to 0.7734 and log loss rose from 0.3276 to 0.4702. Attack recall fell from 82.75% to 72.55%, and the false-positive rate fell from 7.53% to 6.40%. The run selected epoch 2 after four epochs and took about 6 minutes to train. I will revert to the one block best model so far since both deepenings did worse. [Run settings](output/20261206-082728-452942/settings.json) · [Validation results](output/20261206-082728-452942/validation_metrics.json)
 
+### Change 5 - specialist - 2026-12-06
+
+- **Change** Raised `specialist.dropout` from `0.15` to `0.25` in the one-block, width-64 GNN in Slurm job `708416`.
+- **Why** I wanted to see whether stronger hidden dropout would help after validation loss rose beyond epoch 2 of the best run.
+- **Expected** Dropping more hidden activations during training could help the model learn features that carry over to later traffic.
+- **Result** Full validation macro F1 fell from 0.8396 to 0.8325 and log loss rose from 0.3276 to 0.3840. Attack recall fell from 82.75% to 81.60%, and the false-positive rate fell from 7.53% to 7.25%. The run selected epoch 4 out of six and took about 7 minutes and 23 seconds to train. I will revert to 0.15 dropout. [Run settings](output/20261206-085942-809093/settings.json) · [Validation results](output/20261206-085942-809093/validation_metrics.json)
