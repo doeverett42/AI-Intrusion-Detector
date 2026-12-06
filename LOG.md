@@ -41,3 +41,10 @@
 - **Why** I wanted to see whether stronger hidden dropout would help after validation loss rose beyond epoch 2 of the best run.
 - **Expected** Dropping more hidden activations during training could help the model learn features that carry over to later traffic.
 - **Result** Full validation macro F1 fell from 0.8396 to 0.8325 and log loss rose from 0.3276 to 0.3840. Attack recall fell from 82.75% to 81.60%, and the false-positive rate fell from 7.53% to 7.25%. The run selected epoch 4 out of six and took about 7 minutes and 23 seconds to train. I will revert to 0.15 dropout. [Run settings](output/20261206-085942-809093/settings.json) · [Validation results](output/20261206-085942-809093/validation_metrics.json)
+
+### Change 6 - specialist - 2026-12-06
+
+- **Change** Increased `specialist.history_ms` from `60000` to `120000` in Slurm job `708417`.
+- **Why** I wanted to see whether endpoints that communicate less often would benefit from a longer history.
+- **Expected** A two-minute window could supply additional earlier flows for endpoints with few neighbors in the first minute.
+- **Result** Full validation macro F1 fell from 0.8396 to 0.8376 and log loss rose from 0.3276 to 0.3358. Attack recall fell from 82.75% to 82.40%, and the false-positive rate fell from 7.53% to 7.39%. Average precision rose from 0.9765 to 0.9775. The run selected epoch 2 after four epochs. I will return to the 60 seconds previously used. [Run settings](output/20261206-094643-616448/settings.json) · [Validation results](output/20261206-094643-616448/validation_metrics.json)
