@@ -14,3 +14,10 @@
 - **Expected** Keeping the full history could help the GNN pick up bursts of activity around the target flow.
 - **Result** Validation macro F1 fell from 0.8170 to 0.8006 and log loss rose from 0.3538 to 0.3986. Attack recall fell from 79.56% to 76.73%, and the false-positive rate fell from 7.58% to 6.72%. The run selected epoch 1 after training for three epochs. Therefore, I will revert the dropout. [Run settings](output/20261206-035649-695104/settings.json) · [Validation results](output/20261206-035649-695104/validation_metrics.json)
 
+### Change 2 - specialist - 2026-12-06
+
+- **Change** Lowered `specialist.learning_rate` from `0.001` to `0.0005` for the full-data GNN run in Slurm job `708397`.
+- **Why** I wanted to see whether smaller updates would help after validation loss rose in epoch 2 of the baseline.
+- **Expected** Smaller updates after warmup could improve validation performance on later traffic.
+- **Result** Validation macro F1 rose from 0.8170 to 0.8396 and log loss fell from 0.3538 to 0.3276. Attack recall rose from 79.56% to 82.75%, and the false-positive rate fell from 7.58% to 7.53%. The run selected epoch 2 after four epochs. I will keep this change. [Run settings](output/20261206-064931-112093/settings.json) · [Validation results](output/20261206-064931-112093/validation_metrics.json)
+
