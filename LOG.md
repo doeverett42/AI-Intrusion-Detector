@@ -81,3 +81,17 @@
 
 - **Run** I set `training_fraction` to `0.25` and trained both models on 4,138,552 flows in Slurm job `708463`. I used the same model settings, seed, and 8,578,404-flow validation split as the 10% and 100% runs. [Run settings](output/20261206-214835-965270/settings.json)
 - **Result** Compared with the 10% run, validation macro F1 rose from 0.8780 to 0.8812 for the GNN and from 0.7328 to 0.8190 for TabPFN + LoRA. The GNN selected epoch 3 of 5 and trained for 54.7 seconds. TabPFN selected epoch 1 of 2 and trained for 173.4 seconds. [Validation results](output/20261206-214835-965270/validation_metrics.json)
+
+### 50% training data - 2026-12-06
+
+- **Run** I set `training_fraction` to `0.50` and trained both models on 8,277,104 flows in Slurm job `708464`. I used the same model settings, seed, and 8,578,404-flow validation split as the other runs. [Run settings](output/20261206-221522-145402/settings.json)
+- **Result** Compared with the 25% run, validation macro F1 fell from 0.8812 to 0.8202 for the GNN and from 0.8190 to 0.7765 for TabPFN + LoRA. Both models selected epoch 2. Training took 90.9 seconds for the GNN and 346.7 seconds for TabPFN. [Validation results](output/20261206-221522-145402/validation_metrics.json)
+
+### Validation macro F1 by training-set size
+
+| Training set | Training flows | GNN | TabPFN + LoRA |
+| --- | ---: | ---: | ---: |
+| 10% | 1,655,420 | 0.8780 | 0.7328 |
+| 25% | 4,138,552 | **0.8812** | **0.8190** |
+| 50% | 8,277,104 | 0.8202 | 0.7765 |
+| 100% | 16,554,209 | 0.8491 | 0.6789 |

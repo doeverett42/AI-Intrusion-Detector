@@ -4,10 +4,10 @@
   "model": "both",
   "device": "cuda",
   "seed": 0,
-  "training_fraction": 0.5,
+  "training_fraction": 1.0,
   "validation_monitor_rows": 100000,
   "output_dir": null,
-  "trained_run": null,
+  "trained_run": "output/20261206-115108-768914",
   "split": {
     "validation_start": "2019-04-26",
     "test_start": "2019-04-28"
