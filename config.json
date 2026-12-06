@@ -27,7 +27,7 @@
     "batch_size": 2048,
     "epochs": 6,
     "patience": 2,
-    "learning_rate": 0.001,
+    "learning_rate": 0.0005,
     "weight_decay": 0.01,
     "warmup_epochs": 1
   },
