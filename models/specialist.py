@@ -246,7 +246,7 @@ def train(
             temporary = checkpoint.with_suffix(".tmp")
             torch.save(model.state_dict(), temporary)
             temporary.replace(checkpoint)
-        elif epoch - best_epoch >= settings["patiencse"]:
+        elif epoch - best_epoch >= settings["patience"]:
             break
 
         if epoch < epochs:
