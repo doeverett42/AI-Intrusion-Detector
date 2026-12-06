@@ -1,0 +1,10 @@
+Starting Slurm job 708397
+16,554,209 of 16,554,209 training flows and 8,578,404 validation flows on cuda
+Run directory: /work/classes/ai4200-001-2026f/doeverett42/AI-Intrusion-Detector/output/20261206-064931-112093
+
+Training specialist
+GNN epoch 1: train loss 0.1316, validation loss 0.3522
+GNN epoch 2: train loss 0.1138, validation loss 0.3300
+GNN epoch 3: train loss 0.1084, validation loss 0.3814
+GNN epoch 4: train loss 0.1055, validation loss 0.3815
+specialist full validation macro F1: 0.8396
