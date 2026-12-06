@@ -4,7 +4,7 @@
   "model": "both",
   "device": "cuda",
   "seed": 0,
-  "training_fraction": 0.25,
+  "training_fraction": 0.5,
   "validation_monitor_rows": 100000,
   "output_dir": null,
   "trained_run": null,
