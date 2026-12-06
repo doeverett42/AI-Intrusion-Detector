@@ -1,5 +1,4 @@
 {
-  "_description": "Full-dataset HPC settings. Set training_fraction to 1.0 to use every eligible training row.",
   "dataset": "data/NF-ToN-IoT-v3.parquet",
   "checkpoint": "data/tabpfn-v2-classifier-v2_default.ckpt",
   "model": "both",

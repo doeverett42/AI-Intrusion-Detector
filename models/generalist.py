@@ -1,18 +1,6 @@
-# ------------------------------------------------------------------------------
-# generalist model
-#
-# start with TabPFN v2, a pretrained transformer for tabular classification
-# attention within each row relates its features, and attention across rows
-# lets each flow being classified draw on labeled training examples
-#
-# freeze the pretrained weights and apply LoRA to the query and value
-# projections in both attention paths of the last few blocks
-# each LoRA update is the product of two small trainable matrices
-# cache the labeled context's attention keys and values for prediction batches
-#
+# adapt TabPFN v2 with LoRA and reuse the labeled context for batched prediction
 # TabPFN v2 paper https://doi.org/10.1038/s41586-024-08328-6
 # LoRA paper https://arxiv.org/abs/2106.09685
-# ------------------------------------------------------------------------------
 
 import math
 
@@ -23,11 +11,8 @@ from torch.nn.utils import parametrize
 
 from .data import score, stratified_rows
 
-
+#Add a trainable rank-r update to a frozen linear weight matrix
 class LoRAWeight(nn.Module):
-    """Add a trainable rank-r update to a frozen linear weight matrix."""
-
-    # size the two trainable matrices to match the attention projection
     def __init__(self, weight, rank, alpha):
         super().__init__()
         out_features, in_features = weight.shape
@@ -41,7 +26,6 @@ class LoRAWeight(nn.Module):
         # a zero up matrix starts the adapted model at the pretrained prediction
         nn.init.kaiming_uniform_(self.down, a=math.sqrt(5))
 
-    # add the scaled low-rank update to the original projection weight
     def forward(self, weight):
         return weight + (self.up @ self.down) * self.scale
 
@@ -66,7 +50,6 @@ def add_adapters(model, settings):
                 parametrize.register_parametrization(projection, "weight", update)
 
 
-# load a TabPFN v2 classification checkpoint and prepare its LoRA layers
 def load_backbone(checkpoint, settings, device):
     # v8.1.0 exposes the native v2 module and its explicit key/value cache
     from tabpfn.architectures.tabpfn_v2 import TabPFNV2
@@ -81,7 +64,6 @@ def load_backbone(checkpoint, settings, device):
     return model
 
 
-# copy the trainable LoRA weights to the CPU for checkpointing
 def adapter_state(model):
     return {
         name: parameter.detach().cpu().clone()
@@ -90,7 +72,6 @@ def adapter_state(model):
     }
 
 
-# check the saved adapter names and shapes before loading their weights
 def restore_adapters(model, state):
     adapters = {
         name: parameter
@@ -308,7 +289,6 @@ def train(
     return merge_adapters(model), context, history, details
 
 
-# rebuild the fine-tuned model and its labeled context for evaluation
 def restore(base_checkpoint, weights, train_features, train_labels, settings, seed, device):
     model = load_backbone(base_checkpoint, settings, device)
     restore_adapters(model, weights)

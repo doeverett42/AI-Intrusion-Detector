@@ -1,84 +1,102 @@
 # AI 5200 Project 3 - NetFlow Intrusion Detection
 
-I train a temporal graph specialist and adapt TabPFN v2 on NF-ToN-IoT-v3. Both run on the HPC cluster from the same `config.json` and Slurm job.
-
 ## 1. Problem
 
-I predict whether a completed network flow is benign (0) or an attack (1). I want to see how much recent traffic at the endpoints helps compared with a pretrained model that sees the same flow measurements as a table.
+I predict whether a completed network flow is benign or an attack. A flow summarizes a conversation between two endpoints using measurements like bytes, packet counts, and timing. One flow can look ordinary on its own. I wanted to see whether the traffic around those endpoints would help flag it. I compare a graph neural network (GNN) that uses this history with TabPFN v2, a pretrained model that reads the flow measurements as a table.
 
 ## 2. Data
 
-The NF-ToN-IoT-v3 Parquet file has 27,520,260 flows. I split it chronologically using the flow start and completion times. I keep repeated capture records as separate events and drop invalid timestamps and flows that cross a split boundary. The loader reads the columns the models need and skips Parquet row groups wholly in the test period during training. [UQ dataset](https://rdm.uq.edu.au/files/343e2e8c-6e6e-4a0c-813d-a46acea1b7f4) · [Parquet mirror](https://huggingface.co/datasets/keys-i/netFlow/blob/main/data/NF-ToN-IoT-v3.parquet)
+I used the NF-ToN-IoT-v3 Parquet file, which has 27,520,260 labeled flows. I split by time so both models learn from earlier traffic and are evaluated on later traffic. A flow must start and finish within its split. I drop invalid timestamps and flows that cross a cutoff. Repeated capture records stay in the data as separate events. The University of Queensland makes the dataset available with a commercial-use restriction. [UQ dataset](https://rdm.uq.edu.au/files/343e2e8c-6e6e-4a0c-813d-a46acea1b7f4) · [Parquet file](https://huggingface.co/datasets/keys-i/netFlow/blob/main/data/NF-ToN-IoT-v3.parquet)
 
-| Split | Dates (UTC) | Eligible rows |
-| --- | --- | ---: |
-| Training | April 23–25, 2019 | 16,554,209 |
-| Validation | April 26–27, 2019 | 8,578,404 |
-| Test | April 28–29, 2019 | Reserved for final evaluation |
+| Split | Dates (UTC, 2019) | Eligible flows | Attack share |
+| --- | --- | ---: | ---: |
+| Training | April 23–25 | 16,554,209 | 26.8% |
+| Validation | April 26–27 | 8,578,404 | 70.9% |
+| Test | April 28–29 | Held out | |
 
-Both models use 15 numeric flow measurements and one-hot protocol columns. I apply `log1p` to compress long tails while keeping valid extreme values. The selected training rows supply the medians for missing measurements, the scaling statistics, and the list of protocols. The GNN also uses endpoint addresses and times to look up earlier traffic.
-
-To compare training sizes, set `training_fraction` in `config.json`. At lower percentages I keep the earliest part of each training hour in roughly the same proportions. Smaller samples are nested inside larger ones, and keeping consecutive rows preserves more of the local history. The validation and test splits stay fixed.
-
-| `training_fraction` | Training flows |
-| ---: | ---: |
-| `0.10` | 1,655,420 |
-| `0.25` | 4,138,552 |
-| `0.50` | 8,277,104 |
-| `1.0` | 16,554,209 |
+Both models use the same 19 inputs for the target flow. That includes 15 measurements such as duration, bytes, packet counts, and inter-packet arrival times, plus four one-hot protocol columns. I apply `log1p` to shrink long tails while keeping large values that may be useful for detection. I fill missing or invalid measurements with the training median and standardize using the training mean and standard deviation. The GNN also uses IP addresses and completion times to find nearby flows in the graph.
 
 ## 3. Metric
 
-Macro F1 gives the benign and attack classes equal weight. Both models use a 0.5 attack threshold. I also report average precision, log loss, attack recall, false-positive rate, and the confusion matrix. The lowest log loss on a shared, fixed validation sample selects each checkpoint. I then score each chosen checkpoint on the full validation interval. Set `validation_monitor_rows` to `0` to check the full validation interval after every epoch.
+I use macro F1 because the mix of benign and attack flows changes across the capture. It averages the F1 scores of the two classes equally. F1 balances precision and recall, so the model needs to catch attacks while keeping its alerts correct. I use the same 0.5 attack probability threshold for both models. Attack recall tells me how many attacks I caught, and the false-positive rate tells me how many benign flows I flagged. I also report average precision to see how well the models rank attacks across thresholds.
 
-## 4. Work that influenced the approach
+I choose each checkpoint by log loss on the same fixed, stratified sample of 100,000 validation flows. Log loss penalizes confident mistakes. After checkpoint selection I score both models on all 8,578,404 validation flows.
 
-- Luay et al. motivated using inter-packet arrival measurements and completion timestamps. [Temporal Analysis of NetFlow Datasets](https://arxiv.org/abs/2503.04404)
-- Lo et al. represented flows as edges with features. Rossi et al. treated graph interactions as timed events. I combined those ideas to give each flow context from earlier traffic at both endpoints. [E-GraphSAGE](https://arxiv.org/abs/2103.16329) · [Temporal Graph Networks](https://arxiv.org/abs/2006.10637)
-- I chose TabPFN v2 because it was pretrained for prediction on tables. Hu et al. supplied the method for adapting its attention weights with low-rank updates. [TabPFN v2](https://doi.org/10.1038/s41586-024-08328-6) · [LoRA](https://arxiv.org/abs/2106.09685)
+## 4. Work that influenced my approach
+
+- Luay et al. found that the timing patterns in NetFlow can differ by attack type. That is why I kept packet arrival-time measurements and used completion times to order the graph history. [Temporal Analysis of NetFlow Datasets](https://arxiv.org/abs/2503.04404)
+- Lo et al. used flow measurements as edge features in E-GraphSAGE. I used that setup because the label belongs to the flow between two IP addresses. Rossi et al. treated graph edges as timed events. I used that idea to look up only flows that had already finished when the target flow was scored. [E-GraphSAGE](https://arxiv.org/abs/2103.16329) · [Temporal Graph Networks](https://arxiv.org/abs/2006.10637)
+- Hollmann et al. pretrained TabPFN on synthetic tables so it could learn from labeled examples on new tabular tasks. Hu et al. showed how to adapt a pretrained model with small low-rank weight updates. I used TabPFN for the flow table and LoRA to adapt it to this dataset. [TabPFN v2](https://doi.org/10.1038/s41586-024-08328-6) · [LoRA](https://arxiv.org/abs/2106.09685)
 
 ## 5. The model I built
 
-I keep up to 16 incoming and 16 outgoing flows from the previous 60 seconds at each endpoint. Each neighbor must have finished before the target flow. A 10-second increase in age halves its weight. I pool the measurements and count the neighbors in each direction, then encode the target and pooled measurements before the residual classifier. Renaming endpoints preserves the neighborhood lookups, and permuting the retained neighbors within a group preserves the pooled representation.
+I treat IP addresses as nodes and completed flows as directed edges. For each flow I keep up to 16 recent incoming and 16 recent outgoing flows at each endpoint, within a 60-second window. I keep the four groups separate so the model can tell which endpoint was sending or receiving traffic. A neighbor must have finished strictly before the target flow, and each split has its own graph. The cap keeps the work per flow bounded even when one endpoint is busy.
 
-The sorted endpoint indices use one entry per event and direction. The GNN gathers just the neighbors needed for the current batch. During training I randomly drop 10% of the historical neighbors to simulate gaps in capture. The target flow keeps its label. I use dropout, AdamW weight decay, and warmup followed by cosine learning-rate decay. I save the best checkpoint as soon as its validation log loss improves.
+I take a weighted mean in each group, cutting a neighbor's weight in half for every 10 seconds of age. The window lets the model see short bursts, and the decay puts more weight on the flows closest to the target. I also keep the count in each group so one flow and a burst of similar flows can look different. Pooling gives the same result if I reorder the selected neighbors. Consistently renaming the IP addresses also gives the same result because the addresses are lookup keys.
 
-## 6. Generalist
+The target flow and the four pooled groups share a 64-unit encoder. I combine those embeddings with the counts, then use one residual block to predict benign or attack. Using one block keeps the classifier small after the history is pooled. I train the whole network from scratch.
 
-I use LoRA on the query and value projections in the last four TabPFN v2 blocks. The pretrained weights stay frozen. The default rank is 8, with an alpha of 16. This keeps optimizer state small and lets the earlier blocks run without storing activations for backpropagation.
+I drop each history neighbor with 10% probability during training to simulate missed records. The target flow and its label stay the same. I use 0.15 hidden dropout and AdamW weight decay of 0.01 to limit overfitting. I start at a learning rate of 0.0005 in the first epoch, then reach 0.001 and use cosine decay. The smaller first step keeps the initial updates less aggressive. I allow up to six epochs and stop after two epochs without better validation log loss.
 
-I split the training rows into two parts. Each update predicts a batch from one part using a small labeled context drawn from the other part. Every selected training flow contributes its own loss once per epoch. For validation and testing, I cache TabPFN's key and value tensors for a fixed 1,024-row training context and score the query rows in batches. The checkpoint stores the learned adapters. Evaluation reloads the original model and merges the adapters into its weights. [TabPFN v8.1.0](https://github.com/PriorLabs/TabPFN/releases/tag/v8.1.0)
+On the full training run, the GNN's training loss fell from 0.126 to 0.106 over three epochs. Its monitored validation loss rose from 0.357 to 0.504, so I kept epoch 1. TabPFN also had lower training loss and higher validation loss in its second epoch, so I kept its first checkpoint too.
+
+![Training loss and monitored validation log loss from the full HPC run](output/20261205-092226-960967/curves.png)
+
+## 6. The generalist
+
+I chose TabPFN v2 because it is pretrained to classify rows in tables and can use labeled examples as context. The 19 flow features fit its input. I use small context tables because v2 was designed for small to moderate tables, and the training split has over 16 million flows. [TabPFN v2 paper](https://doi.org/10.1038/s41586-024-08328-6) · [Pretrained classifier](https://huggingface.co/Prior-Labs/TabPFN-v2-clf)
+
+I freeze all 7,244,554 pretrained parameters and train rank-8 LoRA updates with alpha 16 on the query and value projections in both attention layers of the last four blocks. That lets me adapt both kinds of attention while training only 49,152 parameters, about 0.67% of the model. I use AdamW, a peak learning rate of 0.0003, warmup for the first 5% of updates, and cosine decay. I run up to two epochs and keep the checkpoint with the lowest monitored validation log loss.
+
+I split the training rows into two halves. Each batch uses 256 labeled examples from the other half as context. Every training flow contributes a loss once per epoch. For prediction I use one fixed context of 1,024 labeled training flows. I cache the context's attention keys and values so I can reuse them across batches. The saved checkpoint contains the adapters, which I merge into the original TabPFN weights during evaluation.
+
+**Built with PriorLabs-TabPFN.** [TabPFN v2 license](licenses/TabPFN-v2.txt)
 
 ## 7. Results
 
-Full-dataset metrics are pending an HPC run. Each run writes the training curves to `output/<run>/curves.png` and the full validation results to `validation_metrics.json`, including training time, GPU memory, and trainable parameter counts. `settings.json` records the settings, dataset checksum, and row counts and hashes for each split.
+I trained both models on 16,554,209 flows with seed `0`, one NVIDIA A100-40GB GPU, and eight CPU threads. The scores below are from the full validation split. The held-out test period is reserved for the final evaluation.
+
+| Measure | Temporal GNN | TabPFN v2 + LoRA |
+| --- | ---: | ---: |
+| Validation macro F1 | **0.8170** | 0.6789 |
+| Validation average precision | 0.9757 | 0.9567 |
+| Validation log loss | 0.3538 | 1.0160 |
+| Attack recall | 79.56% | 57.46% |
+| False-positive rate | 7.58% | 4.80% |
+| Trainable parameters | 39,042 | 49,152 |
+| Best epoch / epochs run | 1 / 3 | 1 / 2 |
+| Training time | 2m 49s | 13m 04s |
+| Full validation prediction time | 10.5s | 77.4s |
+| Peak allocated GPU memory | 3.586 GiB | 0.899 GiB |
+
+Training time includes the validation sample scored after each epoch. The GNN took another 3.2 seconds to build the training and validation graphs. Shared data preparation took 27.2 seconds. The run folder contains the checkpoint files, curves, and exact settings. [Run settings](output/20261205-092226-960967/settings.json) · [Validation metrics and confusion matrices](output/20261205-092226-960967/validation_metrics.json)
 
 ## 8. Interpretation
 
-The comparison tests whether recent graph history helps on later traffic from the same capture. I use the per-class recall and false-positive rate alongside macro F1 to see whether a model's score comes from catching more attacks or flagging more benign flows.
+At the same threshold, the GNN caught about 80 out of every 100 attacks on validation, compared with 57 for TabPFN. It also flagged about eight out of every 100 benign flows, compared with five for TabPFN. The difference in average precision was much smaller than the difference in macro F1. TabPFN ranked attacks well, but fewer of them crossed 0.5. The attack share rose from 26.8% in training to 70.9% in validation, so the two models had to handle quite a different mix of traffic at the same threshold.
+
+The GNN can use a burst at an endpoint to help classify a flow whose own measurements are ambiguous. TabPFN can compare a row against labeled training examples and used less peak GPU memory on HPC. The comparison combines differences in architecture and inputs and measures performance on later traffic from the same capture.
 
 ## Run on HPC
 
-From the repository root on the HPC login node, set `training_fraction` and `model` in `config.json`. Leave `trained_run` at `null` to train. Slurm reads the settings when the job starts.
+From the repository root on the login node, run the command below. It sets up a Python environment from Spack, installs `requirements.txt`, downloads the Parquet file and original TabPFN weights, and submits the GPU job. The Slurm account is set in `run_hpc.sh`.
 
 ```bash
 bash run_hpc.sh
 ```
 
-The script reuses `.venv-hpc`, creates it with Python from Spack when needed, and downloads any missing default inputs into `data/`. It submits the job under `ai4200-001-2026f` and prints its Slurm job ID. Set `dataset` and `checkpoint` in `config.json` to use files at other paths.
+The default `config.json` trains both models on every eligible training flow. Set `dataset` and `checkpoint` to use files at other paths. Slurm reads `config.json` when the job starts, so check the job log for the run directory before changing settings for another submission.
 
-### Check a job
+For a GNN trial on HPC, set `model` to `"specialist"` and `trained_run` to `null`, edit the values under `specialist`, and submit with the same command. Once the job finishes, record the settings and validation results in the log. [HPC experiment log](LOG.md)
 
-Use `squeue` to see whether your jobs are pending (`PD`) or running (`R`). Replace `12345` with the job ID printed at submission.
+Replace `12345` with the job ID printed when you submit. The log appears once the job starts.
 
 ```bash
 squeue -u "$USER"
 tail -F output/netflow-12345.log
-sacct -j 12345 --format=JobID,State,Elapsed,Timelimit,ExitCode
+sacct -j 12345 --format=JobID,State,Elapsed,ExitCode
 ```
-
-The log is created when the job starts. It shows GNN epoch results and TabPFN progress every 1,000 optimizer steps. Press Ctrl+C to stop following the log. Use `sacct` to check the job's final state and runtime after it leaves the queue.
 
 ### Evaluate a saved run
 
-After choosing a completed run with both models, set `trained_run` to its directory under `output/` and submit the same job. It uses that run's saved settings and checkpoints and writes `test_metrics.json` once. The two files `specialist.pt` and `generalist.pt` contain the GNN weights and TabPFN adapters, respectively.
+After selecting the final models on validation, set `trained_run` in `config.json` to the selected run directory and run `bash run_hpc.sh` again. For the run shown above, the value is `output/20261205-092226-960967`. The job uses the saved config, checks that the dataset and weights match, and writes `test_metrics.json` beside `validation_metrics.json`. `specialist.pt` contains the trained GNN and `generalist.pt` contains the TabPFN adapters. Set `trained_run` back to `null` to train again.

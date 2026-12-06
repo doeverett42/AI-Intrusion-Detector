@@ -1,7 +1,9 @@
-# ignore local data, virtual environments, and generated output
+# ignore local inputs, environments, and temporary run files
 
 __pycache__/
 .venv/
 /.venv-hpc/
 /.cache/huggingface/
 /data/
+/output/.setup.lock
+/output/*/.test.lock

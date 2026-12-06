@@ -1,19 +1,6 @@
-# ------------------------------------------------------------------------------
-# specialist model
-#
-# train a temporal graph neural network from scratch on NetFlow records
-# endpoints are nodes and completed flows are directed edges
-# gather a limited number of earlier incoming and outgoing flows for both the
-# source and destination of the flow being classified
-#
-# pool each of the four histories with more weight on recent flows
-# use the same edge encoder for the current flow and the pooled histories
-# combine their embeddings and log-scaled neighbor counts, then pass them
-# through residual blocks and a classifier with benign and attack outputs
-#
+# classify a completed flow using recent incoming and outgoing traffic at both endpoints
 # E-GraphSAGE paper https://arxiv.org/abs/2103.16329
 # Temporal Graph Networks paper https://arxiv.org/abs/2006.10637
-# ------------------------------------------------------------------------------
 
 import math
 
@@ -27,11 +14,8 @@ from .data import DESTINATION, END, SOURCE, score
 
 DIRECTIONS = 4
 
-
+#Index earlier traffic by endpoint and gather neighbors only for the current batch
 class FlowGraph:
-    """Index earlier traffic by endpoint and gather neighbors only for the current batch."""
-
-    # build sorted edge indexes so each batch can look up earlier flows by endpoint
     def __init__(self, frame, features, settings, device):
         completion_times = frame[END].to_numpy(dtype=np.int64, copy=True)
         if (completion_times[1:] < completion_times[:-1]).any():
@@ -75,7 +59,6 @@ class FlowGraph:
 
         return rows, age.masked_fill(~present, 0), present
 
-    # gather the target features and the four sets of earlier flows for a batch
     def model_inputs(self, rows):
         end = self.ends[rows]
         # use the first row at each timestamp so tied flows cannot see one another
@@ -100,7 +83,6 @@ class FlowGraph:
 
 
 class ResidualBlock(nn.Module):
-    # build a branch that normalizes, expands, and projects back to the input width
     def __init__(self, width, dropout):
         super().__init__()
         self.branch = nn.Sequential(
@@ -111,13 +93,11 @@ class ResidualBlock(nn.Module):
             nn.Linear(2 * width, width)
         )
 
-    # add the branch output to the original features
     def forward(self, features):
         return features + self.branch(features)
 
 
 class FlowGNN(nn.Module):
-    # build the shared edge encoder, context fusion layer, and residual classifier
     def __init__(self, in_features, settings):
         super().__init__()
         width = settings["width"]
@@ -137,7 +117,6 @@ class FlowGNN(nn.Module):
         ])
         self.classifier = nn.Sequential(nn.LayerNorm(width), nn.Linear(width, 2))
 
-    # return benign and attack logits from the current flow and its endpoint history
     def forward(self, target, history, ages, present):
         # drop some neighbors during training to simulate gaps in captured traffic
         if self.training and self.history_dropout:
@@ -160,10 +139,8 @@ class FlowGNN(nn.Module):
 
         return self.classifier(self.blocks(flow))
 
-
-# score the full split or the requested row indices in batches
+#Return one benign and one attack probability per requested row
 def predict(model, graph, batch_size, rows=None):
-    """Return one benign and one attack probability per requested row."""
     model.eval()
     device = graph.features.device
     count = len(graph.features) if rows is None else len(rows)
@@ -269,7 +246,7 @@ def train(
             temporary = checkpoint.with_suffix(".tmp")
             torch.save(model.state_dict(), temporary)
             temporary.replace(checkpoint)
-        elif epoch - best_epoch >= settings["patience"]:
+        elif epoch - best_epoch >= settings["patiencse"]:
             break
 
         if epoch < epochs:
