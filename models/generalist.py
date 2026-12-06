@@ -1,6 +1,21 @@
-# adapt TabPFN v2 with LoRA and reuse the labeled context for batched prediction
-# TabPFN v2 paper https://doi.org/10.1038/s41586-024-08328-6
-# LoRA paper https://arxiv.org/abs/2106.09685
+# ------------------------------------------------------------------------------
+# Generalist Model
+#
+# Start with TabPFN v2, a pretrained transformer for tabular classification.
+# Attention within a row relates its features. Attention across rows lets a
+# target flow draw on labeled training examples.
+#
+# Freeze the pretrained weights and apply LoRA to the query and value
+# projections in both attention paths of the last few blocks. Each LoRA update
+# is the product of two small trainable matrices. Cache the labeled context's
+# attention keys and values for batched prediction.
+#
+# References
+# Hollmann et al. (2025). Accurate predictions on small data with a tabular foundation model.
+# https://doi.org/10.1038/s41586-024-08328-6
+# Hu et al. (2021). LoRA: Low-Rank Adaptation of Large Language Models.
+# https://arxiv.org/abs/2106.09685
+# ------------------------------------------------------------------------------
 
 import math
 
@@ -11,8 +26,9 @@ from torch.nn.utils import parametrize
 
 from .data import score, stratified_rows
 
-#Add a trainable rank-r update to a frozen linear weight matrix
+# Add a trainable low-rank update to a frozen weight matrix.
 class LoRAWeight(nn.Module):
+    # Initialize the two low-rank matrices and set the scale of their update.
     def __init__(self, weight, rank, alpha):
         super().__init__()
         out_features, in_features = weight.shape
@@ -23,15 +39,15 @@ class LoRAWeight(nn.Module):
         self.up = nn.Parameter(weight.new_zeros((out_features, rank)))
         self.scale = alpha / rank
 
-        # a zero up matrix starts the adapted model at the pretrained prediction
+        # A zero up matrix keeps the initial update at zero.
         nn.init.kaiming_uniform_(self.down, a=math.sqrt(5))
 
+    # Add the scaled product of the adapter matrices to the projection weight.
     def forward(self, weight):
         return weight + (self.up @ self.down) * self.scale
 
 
-# freeze the backbone and attach LoRA to the query and value projections
-# in the last blocks so the earlier blocks need no backward pass
+# Freeze the backbone and attach LoRA to the query and value projections in the last blocks.
 def add_adapters(model, settings):
     model.requires_grad_(False)
     depth = settings["lora_layers"]
@@ -50,8 +66,9 @@ def add_adapters(model, settings):
                 parametrize.register_parametrization(projection, "weight", update)
 
 
+# Load the TabPFN v2 classifier and attach its configured adapters.
 def load_backbone(checkpoint, settings, device):
-    # v8.1.0 exposes the native v2 module and its explicit key/value cache
+    # TabPFN 8.1.0 exposes the native v2 module and its attention cache.
     from tabpfn.architectures.tabpfn_v2 import TabPFNV2
     from tabpfn.model_loading import load_model
 
@@ -64,6 +81,7 @@ def load_backbone(checkpoint, settings, device):
     return model
 
 
+# Copy the trainable adapter weights to the CPU for checkpointing.
 def adapter_state(model):
     return {
         name: parameter.detach().cpu().clone()
@@ -72,6 +90,7 @@ def adapter_state(model):
     }
 
 
+# Check the saved adapter names and shapes, then load the weights.
 def restore_adapters(model, state):
     adapters = {
         name: parameter
@@ -88,7 +107,7 @@ def restore_adapters(model, state):
             parameter.copy_(state[name])
 
 
-# fold the LoRA updates into the projection weights before final evaluation
+# Fold the LoRA updates into the projection weights for evaluation.
 def merge_adapters(model):
     with torch.no_grad():
         for layer in list(model.modules()):
@@ -100,13 +119,13 @@ def merge_adapters(model):
     return model.eval()
 
 
-# draw labeled training examples by class for the prediction context
+# Sample labeled training flows by class for the prediction context.
 def select_context(features, labels, rows, seed):
     indices = stratified_rows(labels, rows, seed)
     return features[indices], labels[indices]
 
 
-# shuffle each class and divide its rows between two disjoint training halves
+# Shuffle each class and divide its rows between two disjoint training halves.
 def training_partitions(labels, seed):
     rng = np.random.default_rng(seed)
     benign = rng.permutation(np.flatnonzero(labels == 0))
@@ -114,15 +133,15 @@ def training_partitions(labels, seed):
     return [np.concatenate([benign[half::2], attacks[half::2]]) for half in range(2)]
 
 
-# add the table axis expected by TabPFN
-# features are [rows, tables, features] and labels are [labeled rows, tables]
+# Add the table axis expected by TabPFN.
 def to_table(features, labels, device):
+    # Features are [rows, tables, features] and labels are [labeled rows, tables].
     x = torch.as_tensor(features, device=device).unsqueeze(1)
     y = torch.as_tensor(labels, dtype=torch.float32, device=device).unsqueeze(1)
     return x, y
 
 
-# return benign and attack probabilities in flow order using a shared context
+# Return benign and attack probabilities in flow order using a shared context.
 def predict(model, context, features, batch_size):
     model.eval()
     device = next(model.parameters()).device
@@ -130,7 +149,7 @@ def predict(model, context, features, batch_size):
     amp = device.type == "cuda" and torch.cuda.is_bf16_supported()
     probabilities = np.empty((len(features), 2), dtype=np.float32)
 
-    # reuse the context's attention keys and values for every query batch
+    # Reuse the context's attention keys and values for every query batch.
     with (
         torch.inference_mode(),
         parametrize.cached(),
@@ -141,7 +160,7 @@ def predict(model, context, features, batch_size):
             stop = min(start + batch_size, len(features))
             query = torch.as_tensor(features[start:stop], device=device).unsqueeze(1)
             logits = model(query, None, kv_cache=cache, x_is_test_only=True)
-            # classes 0 and 1 are the densified benign and attack labels
+            # Class 0 is benign and class 1 is attack.
             probabilities[start:stop] = (
                 logits[:, 0, :2].float().softmax(dim=-1).cpu().numpy()
             )
@@ -149,7 +168,7 @@ def predict(model, context, features, batch_size):
     return probabilities
 
 
-# warm up for roughly the first 5 percent of updates, then use cosine decay
+# Warm up for roughly 5 percent of updates, then use cosine decay.
 def learning_rate_factor(step, total_steps):
     warmup = max(1, total_steps // 20)
     if step < warmup:
@@ -158,8 +177,7 @@ def learning_rate_factor(step, total_steps):
     return 0.05 + 0.95 * (1 + math.cos(math.pi * progress)) / 2
 
 
-# fit the LoRA weights on all selected training rows
-# track validation loss and reload the best adapter checkpoint
+# Fit the LoRA weights and reload the adapter checkpoint with the lowest validation log loss.
 def train(
     train_features, train_labels, val_features, val_labels,
     base_checkpoint, settings, seed, device, monitor_rows, checkpoint
@@ -175,7 +193,7 @@ def train(
         parameters, lr=settings["learning_rate"], weight_decay=settings["weight_decay"]
     )
 
-    # draw a fixed set of labeled examples from each half
+    # Draw a fixed set of labeled examples from each half.
     rng = np.random.default_rng(seed)
     parts = training_partitions(train_labels, seed)
     contexts = []
@@ -194,7 +212,7 @@ def train(
     )
     loss_fn = nn.CrossEntropyLoss()
 
-    # score the monitored validation rows with one fixed training context
+    # Score the monitored validation rows using one fixed training context.
     context = select_context(
         train_features, train_labels, settings["inference_context_rows"], seed
     )
@@ -211,7 +229,7 @@ def train(
         model.train()
         total_loss = torch.zeros((), device=device)
 
-        # each row is a query once per epoch with labeled context from the other half
+        # Use each row as a query once per epoch with labeled context from the other half.
         for index, rows in enumerate(parts):
             rng.shuffle(rows)
             context_x, context_y = contexts[1 - index]
@@ -254,7 +272,7 @@ def train(
             flush=True
         )
 
-        # write the new adapter weights before replacing the previous checkpoint
+        # Write the adapter weights to a temporary file before replacing the checkpoint.
         if validation_loss < best_loss:
             best_loss = validation_loss
             best_epoch = epoch
@@ -265,7 +283,7 @@ def train(
             break
 
     weights = torch.load(checkpoint, map_location="cpu", weights_only=True)
-    # the up matrices start at zero, so check whether training changed any of them
+    # Check that training changed at least one up matrix from zero.
     if not any(
         tensor.count_nonzero().item()
         for name, tensor in weights.items()
@@ -289,6 +307,7 @@ def train(
     return merge_adapters(model), context, history, details
 
 
+# Reload the fine-tuned classifier and rebuild its labeled prediction context.
 def restore(base_checkpoint, weights, train_features, train_labels, settings, seed, device):
     model = load_backbone(base_checkpoint, settings, device)
     restore_adapters(model, weights)

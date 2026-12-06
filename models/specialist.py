@@ -1,6 +1,21 @@
-# classify a completed flow using recent incoming and outgoing traffic at both endpoints
-# E-GraphSAGE paper https://arxiv.org/abs/2103.16329
-# Temporal Graph Networks paper https://arxiv.org/abs/2006.10637
+# ------------------------------------------------------------------------------
+# Specialist Model
+#
+# Train a temporal graph neural network from scratch on NetFlow records. Treat
+# endpoints as nodes and completed flows as directed edges. Gather earlier
+# incoming and outgoing flows at both endpoints for each target flow.
+#
+# Pool each of the four histories with more weight on recent flows. Encode the
+# target flow and pooled histories with the same edge encoder. Combine the
+# embeddings and log-scaled neighbor counts, then use the residual classifier
+# to predict whether the flow is benign or an attack.
+#
+# References
+# Lo et al. (2022). E-GraphSAGE.
+# https://arxiv.org/abs/2103.16329
+# Rossi et al. (2020). Temporal Graph Networks for Deep Learning on Dynamic Graphs.
+# https://arxiv.org/abs/2006.10637
+# ------------------------------------------------------------------------------
 
 import math
 
@@ -14,8 +29,9 @@ from .data import DESTINATION, END, SOURCE, score
 
 DIRECTIONS = 4
 
-#Index earlier traffic by endpoint and gather neighbors only for the current batch
+# Index earlier traffic by endpoint so each batch can gather its neighbors.
 class FlowGraph:
+    # Build incoming and outgoing indexes from flows sorted by completion time.
     def __init__(self, frame, features, settings, device):
         completion_times = frame[END].to_numpy(dtype=np.int64, copy=True)
         if (completion_times[1:] < completion_times[:-1]).any():
@@ -27,22 +43,21 @@ class FlowGraph:
         self.offsets = torch.arange(settings["neighbors_per_direction"], device=device)
         self.stride = len(frame) + 1
 
-        # endpoint IDs are lookup keys only and never enter the model as features
+        # Use endpoint IDs as lookup keys for the incoming and outgoing indexes.
         endpoints = pd.concat([frame[SOURCE], frame[DESTINATION]], ignore_index=True)
         codes = pd.factorize(endpoints, sort=False)[0] + 1
         sources, destinations = np.split(codes, 2)
         self.sources = torch.from_numpy(sources).to(device)
         self.destinations = torch.from_numpy(destinations).to(device)
 
-        # sorting these keys groups events by endpoint, then by completion order
+        # Sort the keys by endpoint and then by completion order.
         row_numbers = np.arange(len(frame), dtype=np.int64)
         outgoing = np.sort(sources * self.stride + row_numbers)
         self.outgoing = torch.from_numpy(outgoing).to(device)
         incoming = np.sort(destinations * self.stride + row_numbers)
         self.incoming = torch.from_numpy(incoming).to(device)
 
-    # look backward from each target flow and mask neighbors that are outside
-    # the history window or belong to a different endpoint
+    # Return earlier neighbors for an endpoint, their ages, and a mask for valid entries.
     def get_neighbors(self, endpoint, events, first_row_at_time, end):
         cursor = torch.searchsorted(events, endpoint * self.stride + first_row_at_time)
         positions = cursor[:, None] - 1 - self.offsets
@@ -59,9 +74,10 @@ class FlowGraph:
 
         return rows, age.masked_fill(~present, 0), present
 
+    # Gather the target features and four groups of neighbors for each flow in the batch.
     def model_inputs(self, rows):
         end = self.ends[rows]
-        # use the first row at each timestamp so tied flows cannot see one another
+        # Start at the first row for each timestamp to keep the history strictly earlier.
         first_row_at_time = torch.searchsorted(self.ends, end)
 
         source = self.sources[rows]
@@ -77,12 +93,13 @@ class FlowGraph:
             for host, events in directions
         ]
 
-        # stack neighbor indices, ages, and masks as [batch, direction, neighbor]
+        # Stack neighbor indices, ages, and masks as [batch, direction, neighbor].
         indices, ages, present = (torch.stack(parts, dim=1) for parts in zip(*neighbors))
         return self.features[rows], self.features[indices], ages, present
 
 
 class ResidualBlock(nn.Module):
+    # Build a branch that expands the features and projects them back to the input width.
     def __init__(self, width, dropout):
         super().__init__()
         self.branch = nn.Sequential(
@@ -93,11 +110,13 @@ class ResidualBlock(nn.Module):
             nn.Linear(2 * width, width)
         )
 
+    # Add the learned update to the original features through the skip connection.
     def forward(self, features):
         return features + self.branch(features)
 
 
 class FlowGNN(nn.Module):
+    # Build the shared edge encoder, history fusion layer, and residual classifier.
     def __init__(self, in_features, settings):
         super().__init__()
         width = settings["width"]
@@ -117,20 +136,21 @@ class FlowGNN(nn.Module):
         ])
         self.classifier = nn.Sequential(nn.LayerNorm(width), nn.Linear(width, 2))
 
+    # Pool the endpoint history and classify the target flow.
     def forward(self, target, history, ages, present):
-        # drop some neighbors during training to simulate gaps in captured traffic
+        # Drop some historical neighbors during training to simulate gaps in the capture.
         if self.training and self.history_dropout:
             present = present & (
                 torch.rand(present.shape, device=present.device) >= self.history_dropout
             )
 
-        # pool over the neighbor axis so each direction has one feature vector to encode
+        # Pool over the neighbor axis to get one feature vector per direction.
         weights = torch.exp2(-ages / self.history_half_life_ms) * present
         totals = weights.sum(dim=2, keepdim=True)
         pooled = (history * weights.unsqueeze(-1)).sum(dim=2) / totals.clamp_min(1e-12)
         counts = present.sum(dim=2)
 
-        # zero out the embeddings for directions with no history
+        # Use zero embeddings for directions with no history.
         context = self.edge_encoder(pooled).masked_fill(counts.unsqueeze(-1) == 0, 0)
         target_embedding = self.edge_encoder(target)
         flow = self.fuse(
@@ -139,7 +159,7 @@ class FlowGNN(nn.Module):
 
         return self.classifier(self.blocks(flow))
 
-#Return one benign and one attack probability per requested row
+# Return benign and attack probabilities in batches for the requested rows.
 def predict(model, graph, batch_size, rows=None):
     model.eval()
     device = graph.features.device
@@ -161,7 +181,7 @@ def predict(model, graph, batch_size, rows=None):
     return probabilities
 
 
-# warm up over the configured epochs and then lower the rate with cosine decay
+# Return the learning-rate multiplier for the current epoch using warmup and cosine decay.
 def learning_rate_factor(epoch, epochs, warmup_epochs):
     if epoch < warmup_epochs:
         return (epoch + 1) / (warmup_epochs + 1)
@@ -169,7 +189,7 @@ def learning_rate_factor(epoch, epochs, warmup_epochs):
     return 0.05 + 0.95 * (1 + math.cos(math.pi * progress)) / 2
 
 
-# shuffle and visit each selected flow once, then return the mean training loss
+# Train on each flow once in shuffled order and return the mean loss for the epoch.
 def train_epoch(model, graph, labels, batch_size, optimizer, loss_fn, generator, amp):
     model.train()
     total_loss = torch.zeros((), device=labels.device)
@@ -183,14 +203,13 @@ def train_epoch(model, graph, labels, batch_size, optimizer, loss_fn, generator,
         loss.backward()
         optimizer.step()
 
-        # weight smaller batches by the number of flows they contain
+        # Weight each batch loss by the number of flows it contains.
         total_loss += loss.detach() * len(rows)
 
     return total_loss.item() / len(labels)
 
 
-# train the GNN from scratch, record per-epoch scores, and reload the checkpoint
-# with the lowest validation loss
+# Train the GNN from scratch and reload the checkpoint with the lowest validation log loss.
 def train(
     train_graph, train_labels, val_graph, val_labels,
     settings, seed, monitor_rows, checkpoint
@@ -239,7 +258,7 @@ def train(
             flush=True
         )
 
-        # replace the checkpoint when validation loss improves
+        # Replace the checkpoint when validation loss improves.
         if validation_loss < best_loss:
             best_loss = validation_loss
             best_epoch = epoch
