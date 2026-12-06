@@ -48,3 +48,10 @@
 - **Why** I wanted to see whether endpoints that communicate less often would benefit from a longer history.
 - **Expected** A two-minute window could supply additional earlier flows for endpoints with few neighbors in the first minute.
 - **Result** Full validation macro F1 fell from 0.8396 to 0.8376 and log loss rose from 0.3276 to 0.3358. Attack recall fell from 82.75% to 82.40%, and the false-positive rate fell from 7.53% to 7.39%. Average precision rose from 0.9765 to 0.9775. The run selected epoch 2 after four epochs. I will return to the 60 seconds previously used. [Run settings](output/20261206-094643-616448/settings.json) · [Validation results](output/20261206-094643-616448/validation_metrics.json)
+
+### Change 7 - specialist - 2026-12-06
+
+- **Change** Increased `specialist.neighbors_per_direction` from `16` to `32` with the 120-second history window in Slurm job `708418`.
+- **Why** I wanted to see whether the 16-flow cap left out useful traffic at busy endpoints.
+- **Expected** More neighbors could give the model a fuller picture of recent activity at busy endpoints.
+- **Result** Compared with the 16-neighbor run at 120 seconds, full validation macro F1 rose from 0.8376 to 0.8491 and log loss fell from 0.3358 to 0.3189. Attack recall rose from 82.40% to 84.13%, and the false-positive rate rose from 7.39% to 7.61%. The run selected epoch 6, the last of six epochs. This was the highest validation macro F1 so far. I will keep the increased neighbors. [Run settings](output/20261206-101532-827530/settings.json) · [Validation results](output/20261206-101532-827530/validation_metrics.json)
