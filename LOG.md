@@ -63,9 +63,16 @@
 - **Expected** If most useful flows were recent, the shorter window could give similar validation scores.
 - **Result** Compared with 120 seconds at 32 neighbors, full validation macro F1 fell from 0.8491 to 0.8388 and log loss rose from 0.3189 to 0.3312. Attack recall fell from 84.13% to 82.64%, and the false-positive rate fell from 7.61% to 7.51%. The run selected epoch 4 after six epochs. I will go back to 2 minutes for final compariosn. [Run settings](output/20261206-111016-700477/settings.json) · [Validation results](output/20261206-111016-700477/validation_metrics.json)
 
-### Change 9 - both models - 2026-12-06
+### Final Change 9 - both models - 2026-12-06
 
 - **Change** Set `model` to `"both"` and trained on all 16,554,209 flows in Slurm job `708420`. I used the 120-second window and 32 neighbors per direction from Change 7.
 - **Why** I wanted to save both models from the same run for the final test comparison.
 - **Expected** I expected both models to match their earlier validation scores with the same settings and seed.
 - **Result** Full validation macro F1 was 0.8491 for the GNN and 0.6789 for TabPFN. The GNN matched the checkpoint from Change 7, and TabPFN matched the checkpoint from Change 0. The GNN selected epoch 6 of 6 and took 7 minutes and 11 seconds to train. TabPFN selected epoch 1 of 2 and took 15 minutes and 47 seconds to train. [Run settings](output/20261206-115108-768914/settings.json) · [Validation results](output/20261206-115108-768914/validation_metrics.json)
+
+## Training-set size
+
+### 10% training data - 2026-12-06
+
+- **Run** I set `training_fraction` to `0.10` and trained both models on 1,655,420 flows in Slurm job `708462`. I kept the model settings, seed, and 8,578,404-flow validation split from the 100% run in job `708420`. [Run settings](output/20261206-213736-585029/settings.json)
+- **Result** Validation macro F1 rose from 0.8491 to 0.8780 for the GNN and from 0.6789 to 0.7328 for TabPFN + LoRA. Both models selected epoch 2. Training took 20.5 seconds for the GNN and 73.0 seconds for TabPFN. [Validation results](output/20261206-213736-585029/validation_metrics.json)
