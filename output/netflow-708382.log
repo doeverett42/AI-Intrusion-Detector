@@ -1,0 +1,28 @@
+Starting Slurm job 708382
+16,554,209 of 16,554,209 training flows and 8,578,404 validation flows on cuda
+Run directory: /work/classes/ai4200-001-2026f/doeverett42/AI-Intrusion-Detector/output/20261206-035023-307790
+
+Training specialist
+GNN epoch 1: train loss 0.1234, validation loss 0.4020
+GNN epoch 2: train loss 0.1086, validation loss 0.5065
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/work/classes/ai4200-001-2026f/doeverett42/AI-Intrusion-Detector/models/experiments.py", line 321, in <module>
+    run_from_file()
+  File "/work/classes/ai4200-001-2026f/doeverett42/AI-Intrusion-Detector/models/experiments.py", line 317, in run_from_file
+    return run_experiment(read_json(ROOT / path))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/classes/ai4200-001-2026f/doeverett42/AI-Intrusion-Detector/models/experiments.py", line 313, in run_experiment
+    return train_models(check_config(config))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/classes/ai4200-001-2026f/doeverett42/AI-Intrusion-Detector/models/experiments.py", line 191, in train_models
+    probabilities, curves, details = run_specialist(frames, features, labels, config, device, output_dir, monitor)
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/classes/ai4200-001-2026f/doeverett42/AI-Intrusion-Detector/models/experiments.py", line 69, in run_specialist
+    model, best_epoch, curves = specialist.train(
+                                ^^^^^^^^^^^^^^^^^
+  File "/work/classes/ai4200-001-2026f/doeverett42/AI-Intrusion-Detector/models/specialist.py", line 249, in train
+    elif epoch - best_epoch >= settings["patiencse"]:
+                               ~~~~~~~~^^^^^^^^^^^^^
+KeyError: 'patiencse'
