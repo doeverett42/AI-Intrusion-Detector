@@ -1,0 +1,28 @@
+{
+  "specialist": {
+    "macro_f1": 0.8375644856595219,
+    "average_precision": 0.9774884874687035,
+    "balanced_accuracy": 0.8750468609844649,
+    "attack_recall": 0.8239611454568139,
+    "false_positive_rate": 0.07386742348788396,
+    "loss": 0.3357791304588318,
+    "confusion_matrix": [
+      [
+        2310698,
+        184299
+      ],
+      [
+        1070916,
+        5012491
+      ]
+    ],
+    "training_seconds": 169.045,
+    "validation_prediction_seconds": 9.978,
+    "graph_seconds": 3.24,
+    "best_epoch": 2,
+    "epochs_run": 4,
+    "trainable_parameters": 39042,
+    "peak_allocated_gpu_gib": 3.586,
+    "weights_sha256": "a127d67a5a3e8a7f07bc34f22ce79600e7700947673e605ec7acc2d5050875e1"
+  }
+}
