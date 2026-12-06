@@ -22,7 +22,7 @@
     "neighbors_per_direction": 16,
     "history_ms": 60000,
     "history_half_life_ms": 10000,
-    "history_dropout": 0,
+    "history_dropout": 0.1,
     "dropout": 0.15,
     "batch_size": 2048,
     "epochs": 6,
