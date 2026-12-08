@@ -1,14 +1,20 @@
 # ------------------------------------------------------------------------------
-# Specialist Model
+# Specialist model: temporal GNN for binary flow classification
 #
-# Train a temporal graph neural network from scratch on NetFlow records. Treat
-# endpoints as nodes and completed flows as directed edges. Gather earlier
-# incoming and outgoing flows at both endpoints for each target flow.
+# A completed flow is a directed edge. At each endpoint, gather up to 32
+# incoming and 32 outgoing flows completed strictly earlier, within 120 s.
+# Addresses identify neighbors only. Pool each group by age (10 s half-life)
+# and retain its log1p count. A missing group contributes a zero embedding.
 #
-# Pool each of the four histories with more weight on recent flows. Encode the
-# target flow and pooled histories with the same edge encoder. Combine the
-# embeddings and log-scaled neighbor counts, then use the residual classifier
-# to predict whether the flow is benign or an attack.
+# The shared 19-to-64 encoder maps the target and four pooled histories.
+# Five embeddings and four counts give 324 inputs to the 64-unit fusion layer.
+# One residual block (64 -> 128 -> 64) precedes the two-class output.
+# Train all 39,042 parameters from scratch with AdamW, peak rate 0.0005,
+# weight decay 0.01, history dropout 0.10, and hidden dropout 0.15.
+#
+# Highest validation macro F1: 0.8812 at 25% training data (epoch 3).
+# Final full-data checkpoint: epoch 6, validation 0.8491, held-out test 0.4858.
+# Run settings and checkpoint paths are listed in the README.
 #
 # References
 # Lo et al. (2022). E-GraphSAGE.

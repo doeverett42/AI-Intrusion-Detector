@@ -1,14 +1,18 @@
 # ------------------------------------------------------------------------------
-# Generalist Model
+# Generalist model: TabPFN v2 with LoRA for binary flow classification
 #
-# Start with TabPFN v2, a pretrained transformer for tabular classification.
-# Attention within a row relates its features. Attention across rows lets a
-# target flow draw on labeled training examples.
+# Freeze 7,244,554 pretrained parameters. In each of the last four blocks,
+# adapt the query and value projections in both feature and row attention.
+# Rank 8 and alpha 16 give 49,152 trainable parameters across 16 projections.
+# Fit these adapters with AdamW, peak rate 0.0003, and weight decay 0.01.
 #
-# Freeze the pretrained weights and apply LoRA to the query and value
-# projections in both attention paths of the last few blocks. Each LoRA update
-# is the product of two small trainable matrices. Cache the labeled context's
-# attention keys and values for batched prediction.
+# Each training batch has up to 2,048 query flows and 256 labeled examples
+# from the opposite half of the training split. At inference, merge the LoRA
+# updates into the backbone and cache one fixed 1,024-flow training context.
+#
+# Highest validation macro F1: 0.8190 at 25% training data (epoch 1).
+# Final full-data checkpoint: epoch 1, validation 0.6789, held-out test 0.4780.
+# Run settings and checkpoint paths are listed in the README.
 #
 # References
 # Hollmann et al. (2025). Accurate predictions on small data with a tabular foundation model.

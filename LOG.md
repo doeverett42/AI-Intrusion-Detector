@@ -95,3 +95,8 @@
 | 25% | 4,138,552 | **0.8812** | **0.8190** |
 | 50% | 8,277,104 | 0.8202 | 0.7765 |
 | 100% | 16,554,209 | 0.8491 | 0.6789 |
+
+## Final test evaluation - 2026-12-06
+
+- **Run** I evaluated the two checkpoints from the 100% training run in Slurm job `708466`. Both models scored the same 2,387,620 held-out flows, including 213,368 attacks. [Slurm log](output/netflow-708466.log)
+- **Result** Test macro F1 was 0.4858 for the GNN and 0.4780 for TabPFN + LoRA. The GNN found 2,978 attacks (1.40% recall) and TabPFN found 614 (0.29% recall). Prediction took 3.0 seconds for the GNN and 21.1 seconds for TabPFN. [Test results](output/20261206-115108-768914/test_metrics.json)
